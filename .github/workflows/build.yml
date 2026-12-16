@@ -1,0 +1,37 @@
+name: Build APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: DSP tests (beat detection, spectrum)
+        run: |
+          mkdir -p out
+          javac -d out app/src/main/java/com/lunyx/beatcall/dsp/*.java test/BeatTest.java
+          java -cp out BeatTest
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '7.6.4'
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeatCall-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
