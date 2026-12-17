@@ -12,11 +12,20 @@ public final class VideoBackground extends TextureView implements TextureView.Su
     private MediaPlayer player;
     private Surface surface;
     private String path;
+    private Runnable onFailed;
     private int vw, vh;
 
     public VideoBackground(Context c) {
         super(c);
         setSurfaceTextureListener(this);
+    }
+
+    /** Called on the UI thread when the file cannot be played, so a fallback can show. */
+    public void setOnFailed(Runnable r) { onFailed = r; }
+
+    private void failed() {
+        stop();
+        if (onFailed != null) post(onFailed);
     }
 
     public void setSource(String p) {
@@ -36,10 +45,10 @@ public final class VideoBackground extends TextureView implements TextureView.Su
             player.setVolume(0f, 0f);
             player.setOnVideoSizeChangedListener((m, w, h) -> { vw = w; vh = h; fit(); });
             player.setOnPreparedListener(MediaPlayer::start);
-            player.setOnErrorListener((m, what, extra) -> { stop(); return true; });
+            player.setOnErrorListener((m, what, extra) -> { failed(); return true; });
             player.prepareAsync();
         } catch (Exception e) {
-            stop();
+            failed();
         }
     }
 

@@ -28,10 +28,15 @@ final class CallHolder {
         return null;
     }
 
-    /** The call the in-call screen should show: active first, then anything not ringing. */
+    /**
+     * The call the in-call screen should show: active first, then anything not ringing.
+     * A call that was just answered is still RINGING for a moment, so it is the last fallback
+     * (returning null there is what used to close the in-call screen right after answering).
+     */
     static Call current() {
         for (Call c : CALLS) if (c.getState() == Call.STATE_ACTIVE) return c;
         for (Call c : CALLS) if (c.getState() != Call.STATE_RINGING && c.getState() != Call.STATE_DISCONNECTED) return c;
+        for (Call c : CALLS) if (c.getState() == Call.STATE_RINGING) return c;
         return null;
     }
 

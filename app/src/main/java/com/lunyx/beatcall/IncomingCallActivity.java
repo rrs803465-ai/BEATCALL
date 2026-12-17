@@ -21,10 +21,11 @@ import com.lunyx.beatcall.dsp.SpectrumAnalyzer;
 
 import java.io.File;
 
-/** The custom ring screen: looping video wallpaper, circular spectrum, answer/decline that pulse on the beat. */
+/** The ring screen: video (or built-in aurora), circular spectrum, answer/decline that pulse on the beat. */
 public class IncomingCallActivity extends Activity {
     static final String EXTRA_PREVIEW = "preview";
 
+    private AuroraView aurora;
     private VideoBackground video;
     private BeatView beatView;
     private PulseButton answerBtn, declineBtn;
@@ -63,7 +64,7 @@ public class IncomingCallActivity extends Activity {
 
         if (preview) {
             nameText.setText("Preview Caller");
-            subText.setText("Incoming call · +1 555 010 0199");
+            subText.setText("+1 555 010 0199");
             beatView.setAvatar(null, "Preview Caller");
             if (!AudioEngine.get().isRunning()) {
                 AudioEngine.get().start(this, true);
@@ -78,56 +79,61 @@ public class IncomingCallActivity extends Activity {
 
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF2B1055, 0xFF0A0A12, 0xFF000000});
-        root.setBackground(bg);
+        root.setBackgroundColor(Ui.BG);
+
+        aurora = new AuroraView(this);
+        root.addView(aurora, new FrameLayout.LayoutParams(-1, -1));
 
         video = new VideoBackground(this);
+        video.setOnFailed(() -> aurora.setVisibility(View.VISIBLE));
         root.addView(video, new FrameLayout.LayoutParams(-1, -1));
 
-        View dim = new View(this);
-        dim.setBackgroundColor(0x66000000);
-        root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
+        View scrim = new View(this);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x99000000, 0x00000000, 0x00000000, 0xD9000000}));
+        root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
         beatView = new BeatView(this);
         root.addView(beatView, new FrameLayout.LayoutParams(-1, -1));
 
+        TextView top = Ui.caption(this, "Incoming call", 0xCCFFFFFF);
+        top.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        tl.topMargin = Ui.dp(this, 64);
+        root.addView(top, tl);
+
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = Ui.dp(this, 20);
-        bottom.setPadding(pad, 0, pad, Ui.dp(this, 36));
+        int pad = Ui.dp(this, 24);
+        bottom.setPadding(pad, 0, pad, Ui.dp(this, 40));
 
-        nameText = Ui.text(this, "", 30, Color.WHITE, true);
+        nameText = Ui.light(this, "", 36, Color.WHITE);
         nameText.setGravity(Gravity.CENTER);
         nameText.setSingleLine(true);
-        nameText.setShadowLayer(8f, 0f, 2f, 0xAA000000);
-        subText = Ui.text(this, "Incoming call", 15, 0xFFD6D9E8, false);
+        nameText.setShadowLayer(10f, 0f, 2f, 0x99000000);
+        subText = Ui.text(this, "", 15, 0xFFC9CDE0, false);
         subText.setGravity(Gravity.CENTER);
-        subText.setShadowLayer(6f, 0f, 1f, 0xAA000000);
+        subText.setShadowLayer(8f, 0f, 1f, 0x99000000);
         bottom.addView(nameText);
         bottom.addView(subText);
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
-        int cell = Ui.dp(this, 160);
-
+        int cell = Ui.dp(this, 150);
         declineBtn = new PulseButton(this, Ui.RED, 0f);
         declineBtn.setContentDescription("Decline");
         declineBtn.setOnClickListener(v -> decline());
         answerBtn = new PulseButton(this, Ui.GREEN, -135f);
         answerBtn.setContentDescription("Answer");
         answerBtn.setOnClickListener(v -> answer());
-
         row.addView(labelled(declineBtn, "Decline", cell));
         row.addView(labelled(answerBtn, "Answer", cell));
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
-        rowLp.topMargin = Ui.dp(this, 28);
+        rowLp.topMargin = Ui.dp(this, 22);
         bottom.addView(row, rowLp);
 
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        root.addView(bottom, bl);
-        root.setClipChildren(false);
+        root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
     }
 
@@ -136,24 +142,20 @@ public class IncomingCallActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.addView(btn, new LinearLayout.LayoutParams(cell, cell));
-        TextView t = Ui.text(this, label, 14, 0xFFD6D9E8, false);
+        TextView t = Ui.text(this, label, 13, 0xFFC9CDE0, false);
         t.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.topMargin = -Ui.dp(this, 34);
+        lp.topMargin = -Ui.dp(this, 30);
         col.addView(t, lp);
         return col;
     }
 
     private void showCaller(Call c) {
         final String number = ContactLookup.number(c);
-        String shown = ContactLookup.pretty(number);
-        if (c.getDetails() != null && c.getDetails().getCallerDisplayName() != null
-                && !c.getDetails().getCallerDisplayName().isEmpty()) {
-            nameText.setText(c.getDetails().getCallerDisplayName());
-        } else {
-            nameText.setText(shown);
-        }
-        subText.setText("Incoming call");
+        final String shown = ContactLookup.pretty(number);
+        String net = c.getDetails() == null ? null : c.getDetails().getCallerDisplayName();
+        nameText.setText(net != null && !net.isEmpty() ? net : shown);
+        subText.setText(net != null && !net.isEmpty() ? shown : "Mobile");
         beatView.setAvatar(null, nameText.getText().toString());
         if (number.equals(lookedUp)) return;
         lookedUp = number;
@@ -162,7 +164,7 @@ public class IncomingCallActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed() || info.name == null) return;
                 nameText.setText(info.name);
-                subText.setText("Incoming call · " + shown);
+                subText.setText(shown);
                 beatView.setAvatar(info.photo, info.name);
             });
         }, "beatcall-lookup").start();
@@ -170,8 +172,7 @@ public class IncomingCallActivity extends Activity {
 
     private void onCallsChanged() {
         if (preview) return;
-        Call c = CallHolder.ringing();
-        if (c == null) finish();
+        if (CallHolder.ringing() == null) finish();
     }
 
     private void answer() {
@@ -193,7 +194,9 @@ public class IncomingCallActivity extends Activity {
 
     private void tick() {
         SpectrumAnalyzer.Frame f = AudioEngine.get().currentFrame();
-        beatView.update(f, SystemClock.uptimeMillis());
+        long now = SystemClock.uptimeMillis();
+        beatView.update(f, now);
+        aurora.setBeat(f.beat);
         answerBtn.setBeat(f.beat);
         declineBtn.setBeat(f.beat);
     }
@@ -203,6 +206,7 @@ public class IncomingCallActivity extends Activity {
         super.onStart();
         CallHolder.addListener(listener);
         File v = new Prefs(this).videoFile();
+        aurora.setVisibility(v == null ? View.VISIBLE : View.GONE);
         video.setSource(v == null ? null : v.getAbsolutePath());
         ticking = true;
         Choreographer.getInstance().postFrameCallback(frameCallback);

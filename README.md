@@ -19,6 +19,9 @@ On the phone itself, AndroidIDE can open this folder and build it as-is.
 4. If the visuals feel early or late against the audio, move "Beat sync offset".
 
 ## Notes
+- No mp4 set: a built-in animated aurora plays behind the call screens.
+- Ongoing calls keep a notification (timer + End button). Tap it, or the green bar at the top of the app, to get back to the call screen.
+- Waking the screen needs notifications and full-screen calls allowed. Settings > "Wake on call" shows the status.
 - Contacts and recents come from Android's shared contact store, the same one your old dialer used. Nothing to import.
 - Wallpaper plays muted and loops. H.264 mp4 is the safe choice.
 - Silent mode: no sound, visuals still run to the song. Volume key silences a ringing call.
